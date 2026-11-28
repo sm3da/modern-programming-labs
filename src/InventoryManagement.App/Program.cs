@@ -120,3 +120,106 @@ var location1 = new StorageLocation("A", 1, 2);
 var location2 = new StorageLocation("A", 1, 2);
 
 Console.WriteLine($"Record equality: {location1 == location2}");
+Console.WriteLine();
+Console.WriteLine("Lab 04 - Collections, Generics and LINQ");
+
+var repository = TestData.Create();
+
+var warehouses = repository.GetAll();
+
+var stockItems = warehouses
+    .SelectMany(w => w.Items)
+    .ToList();
+
+// 1. Products with quantity less than 5
+Console.WriteLine("\n1. Low quantity products:");
+
+var lowStock = stockItems.Where(x => x.Quantity < 5);
+
+foreach (var item in lowStock)
+    Console.WriteLine($"{item.Product.Name}: {item.Quantity}");
+
+// 2. Top 5 products by quantity
+Console.WriteLine("\n2. Top 5 products:");
+
+var top5 = stockItems
+    .OrderByDescending(x => x.Quantity)
+    .Take(5);
+
+foreach (var item in top5)
+    Console.WriteLine($"{item.Product.Name}: {item.Quantity}");
+
+// 3. Total quantity
+var totalQuantity = stockItems.Sum(x => x.Quantity);
+
+Console.WriteLine($"\n3. Total quantity: {totalQuantity}");
+
+// 4. Total stock value
+var totalValue = stockItems
+    .Sum(x => x.Quantity * x.Product.Price);
+
+Console.WriteLine($"\n4. Total stock value: {totalValue} UAH");
+
+// 5. Products by zone
+Console.WriteLine("\n5. Products by zone:");
+
+var zones = stockItems
+    .GroupBy(x => x.Product.Location?.Zone ?? "Unknown");
+
+foreach (var zone in zones)
+    Console.WriteLine($"Zone {zone.Key}: {zone.Count()} products");
+
+// 6. All stock movements
+Console.WriteLine("\n6. All stock movements:");
+
+var allMovements = warehouses
+    .SelectMany(w => w.Movements)
+    .ToList();
+
+foreach (var movement in allMovements)
+    Console.WriteLine(
+        $"{movement.Type}: {movement.Product.Name}, {movement.Quantity}");
+
+// 7. Top 3 products by issue operations
+Console.WriteLine("\n7. Top 3 products by issue operations:");
+
+var topIssued = allMovements
+    .Where(x => x.Type == "Issue")
+    .GroupBy(x => x.Product.Id)
+    .Select(g => new
+    {
+        Name = g.First().Product.Name,
+        Count = g.Count()
+    })
+    .OrderByDescending(x => x.Count)
+    .ThenBy(x => x.Name)
+    .Take(3);
+
+foreach (var item in topIssued)
+    Console.WriteLine($"{item.Name}: {item.Count} operations");
+
+// 8. Products never issued
+Console.WriteLine("\n8. Products never issued:");
+
+var neverIssued = stockItems.Where(item =>
+    !allMovements.Any(m =>
+        m.Product.Id == item.Product.Id &&
+        m.Type == "Issue"));
+
+foreach (var item in neverIssued)
+    Console.WriteLine(item.Product.Name);
+
+// 9. Out of stock check
+bool hasOutOfStock = stockItems.Any(x => x.Quantity == 0);
+
+Console.WriteLine($"\n9. Has out of stock: {hasOutOfStock}");
+
+// 10. Dictionary SKU -> Quantity
+Console.WriteLine("\n10. SKU dictionary:");
+
+var stockDictionary = stockItems.ToDictionary(
+    x => x.Product.SKU,
+    x => x.Quantity);
+
+foreach (var pair in stockDictionary)
+    Console.WriteLine($"{pair.Key}: {pair.Value}");
