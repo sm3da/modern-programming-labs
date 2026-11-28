@@ -2,6 +2,8 @@
 using Microsoft.Extensions.Configuration;
 using System.Text.Json;
 using System.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 Console.WriteLine("Inventory Management");
 Console.WriteLine("Lab 02 - OOP");
 Console.WriteLine();
@@ -628,4 +630,104 @@ catch (IOException ex)
 catch (InvalidOperationException ex)
 {
     Console.WriteLine($"Configuration error: {ex.Message}");
+}
+Console.WriteLine();
+Console.WriteLine("Lab 10 - SOLID, DI and Logging");
+
+// 1. Console notification
+Console.WriteLine("\n1. Console notification:");
+
+using var consoleProvider = CreateLab10Provider(false);
+
+var consoleStockService = consoleProvider
+    .GetRequiredService<StockApplicationService>();
+
+consoleStockService.IssueStock(301, 3);
+
+// 2. In-memory notification
+Console.WriteLine("\n2. In-memory notification:");
+
+using var memoryProvider = CreateLab10Provider(true);
+
+var memoryStockService = memoryProvider
+    .GetRequiredService<StockApplicationService>();
+
+memoryStockService.IssueStock(301, 4);
+
+var memoryNotifier = (InMemoryStockNotifier)memoryProvider
+    .GetRequiredService<IStockNotifier>();
+
+foreach (var message in memoryNotifier.Messages)
+{
+    Console.WriteLine($"[MEMORY] {message}");
+}
+
+Console.WriteLine(
+    $"Saved notifications: {memoryNotifier.Messages.Count}");
+Console.WriteLine("\n3. Invalid stock issue:");
+
+try
+{
+    memoryStockService.IssueStock(301, 100);
+}
+catch (DomainRuleViolationException ex)
+{
+    Console.WriteLine($"Error: {ex.Message}");
+}
+
+var finalStock = memoryProvider
+    .GetRequiredService<Warehouse>();
+
+Console.WriteLine(
+    $"Remaining quantity: {finalStock.Items[0].Quantity}");
+
+Console.WriteLine(
+    $"Saved notifications: {memoryNotifier.Messages.Count}");
+
+Console.WriteLine("\nLab 10 completed successfully.");
+ServiceProvider CreateLab10Provider(bool useMemory)
+{
+    var services = new ServiceCollection();
+
+    services.AddSingleton<Warehouse>(_ =>
+    {
+        var stock = new Warehouse();
+
+        var product = new Product(301, 500m)
+        {
+            Name = "Mouse",
+            SKU = "MOU-301"
+        };
+
+        stock.AddProduct(product);
+        stock.ReceiveStock(301, 10);
+
+        return stock;
+    });
+
+    if (useMemory)
+    {
+        services.AddSingleton<IStockNotifier,
+            InMemoryStockNotifier>();
+    }
+    else
+    {
+        services.AddSingleton<IStockNotifier,
+            ConsoleStockNotifier>();
+    }
+
+    services.AddTransient<StockApplicationService>();
+
+    services.AddLogging(logging =>
+    {
+        logging.AddSimpleConsole(options =>
+        {
+            options.SingleLine = true;
+            options.TimestampFormat = "HH:mm:ss ";
+        });
+
+        logging.SetMinimumLevel(LogLevel.Information);
+    });
+
+    return services.BuildServiceProvider();
 }
