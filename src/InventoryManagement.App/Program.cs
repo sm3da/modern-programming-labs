@@ -6,8 +6,21 @@ Console.WriteLine();
 
 var warehouse = new Warehouse();
 
-var product1 = new Product(1, "Laptop", 25000m);
-var product2 = new Product(2, "Mouse", 500m);
+var product1 = new Product(1, 25000m)
+{
+    Name = "Laptop",
+    SKU = "LAP-001",
+    Description = "Office laptop",
+    Location = new StorageLocation("A", 1, 2)
+};
+
+var product2 = new Product(2, 500m)
+{
+    Name = "Mouse",
+    SKU = "MOU-002",
+    Description = null,
+    Location = new StorageLocation("B", 2, 3)
+};
 
 warehouse.AddProduct(product1);
 warehouse.AddProduct(product2);
