@@ -39,8 +39,8 @@ public class StockItem
                 "Quantity must be greater than zero.");
 
         if (quantity > Quantity)
-            throw new InvalidOperationException(
-                "Not enough stock.");
+    throw new DomainRuleViolationException(
+        "Not enough stock.");
 
         Quantity -= quantity;
     }
