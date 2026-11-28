@@ -20,8 +20,14 @@ public class Warehouse
     {
         ArgumentNullException.ThrowIfNull(product);
 
-        if (_items.Any(x => x.Product.Id == product.Id))
-            throw new InvalidOperationException("Product already exists");
+        if (_items.Any(x =>
+            x.Product.Id == product.Id ||
+            string.Equals(x.Product.SKU, product.SKU,
+                StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new DomainRuleViolationException(
+                "Product already exists.");
+        }
 
         _items.Add(new StockItem(product));
 
@@ -30,6 +36,8 @@ public class Warehouse
 
     public void ReceiveStock(int productId, int quantity)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+
         var item = FindItem(productId);
         int oldQuantity = item.Quantity;
 
@@ -47,6 +55,8 @@ public class Warehouse
 
     public void IssueStock(int productId, int quantity)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+
         var item = FindItem(productId);
         int oldQuantity = item.Quantity;
 
@@ -64,7 +74,9 @@ public class Warehouse
 
     private StockItem FindItem(int productId)
     {
-        return _items.FirstOrDefault(x => x.Product.Id == productId)
-            ?? throw new InvalidOperationException("Product not found");
+        return _items.FirstOrDefault(x =>
+            x.Product.Id == productId)
+            ?? throw new InvalidOperationException(
+                "Product not found.");
     }
 }
