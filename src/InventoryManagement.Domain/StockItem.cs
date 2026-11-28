@@ -15,6 +15,8 @@ public class StockItem
 
     public StockItem(Product product)
     {
+        ArgumentNullException.ThrowIfNull(product);
+
         Product = product;
         Quantity = 0;
     }
@@ -22,7 +24,9 @@ public class StockItem
     internal void Receive(int quantity)
     {
         if (quantity <= 0)
-            throw new ArgumentException("Invalid quantity");
+            throw new ArgumentOutOfRangeException(
+                nameof(quantity),
+                "Quantity must be greater than zero.");
 
         Quantity = checked(Quantity + quantity);
     }
@@ -30,10 +34,13 @@ public class StockItem
     internal void Issue(int quantity)
     {
         if (quantity <= 0)
-            throw new ArgumentException("Invalid quantity");
+            throw new ArgumentOutOfRangeException(
+                nameof(quantity),
+                "Quantity must be greater than zero.");
 
         if (quantity > Quantity)
-            throw new InvalidOperationException("Not enough stock");
+            throw new InvalidOperationException(
+                "Not enough stock.");
 
         Quantity -= quantity;
     }

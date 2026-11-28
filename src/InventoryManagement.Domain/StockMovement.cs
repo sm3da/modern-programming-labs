@@ -9,8 +9,16 @@ public class StockMovement
 
     public StockMovement(Product product, int quantity, string type)
     {
+        ArgumentNullException.ThrowIfNull(product);
+
         if (quantity <= 0)
-            throw new ArgumentException("Invalid quantity");
+            throw new ArgumentOutOfRangeException(
+                nameof(quantity),
+                "Quantity must be greater than zero.");
+
+        if (type != "Receipt" && type != "Issue")
+            throw new ArgumentException(
+                "Invalid stock movement type.", nameof(type));
 
         Product = product;
         Quantity = quantity;
