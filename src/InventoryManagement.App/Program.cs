@@ -223,3 +223,51 @@ var stockDictionary = stockItems.ToDictionary(
 
 foreach (var pair in stockDictionary)
     Console.WriteLine($"{pair.Key}: {pair.Value}");
+    Console.WriteLine();
+Console.WriteLine("Lab 05 - Delegates, Lambda and Events");
+
+Action<string> logger = message =>
+    Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
+
+Func<StockItem, decimal> stockValue =
+    item => item.Quantity * item.Product.Price;
+
+Predicate<StockItem> isLowStock =
+    item => item.Quantity <= 5;
+
+var lab05Warehouse = new Warehouse(logger);
+var notificationService = new LowStockNotificationService();
+var auditService = new AuditService();
+
+lab05Warehouse.StockLevelChanged += notificationService.Handle;
+lab05Warehouse.StockLevelChanged += auditService.Handle;
+
+var lab05Product = new Product(101, 500m)
+{
+    Name = "Mouse",
+    SKU = "MOU-101",
+    Location = new StorageLocation("A", 1, 1)
+};
+
+lab05Warehouse.AddProduct(lab05Product);
+lab05Warehouse.ReceiveStock(101, 10);
+lab05Warehouse.IssueStock(101, 6);
+
+Console.WriteLine();
+
+foreach (var item in lab05Warehouse.Items)
+{
+    Console.WriteLine($"Product: {item.Product.Name}");
+    Console.WriteLine($"Quantity: {item.Quantity}");
+    Console.WriteLine($"Stock value: {stockValue(item)} UAH");
+    Console.WriteLine($"Low stock: {isLowStock(item)}");
+}
+Console.WriteLine();
+Console.WriteLine("Extension methods:");
+
+foreach (var item in lab05Warehouse.Items)
+{
+    Console.WriteLine($"Low stock: {item.IsLowStock()}");
+    Console.WriteLine($"Summary: {item.GetSummary()}");
+    Console.WriteLine($"Total value (C# 14): {item.TotalValue} UAH");
+}
