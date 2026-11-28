@@ -262,3 +262,12 @@ foreach (var item in lab05Warehouse.Items)
     Console.WriteLine($"Stock value: {stockValue(item)} UAH");
     Console.WriteLine($"Low stock: {isLowStock(item)}");
 }
+Console.WriteLine();
+Console.WriteLine("Extension methods:");
+
+foreach (var item in lab05Warehouse.Items)
+{
+    Console.WriteLine($"Low stock: {item.IsLowStock()}");
+    Console.WriteLine($"Summary: {item.GetSummary()}");
+    Console.WriteLine($"Total value (C# 14): {item.TotalValue} UAH");
+}
