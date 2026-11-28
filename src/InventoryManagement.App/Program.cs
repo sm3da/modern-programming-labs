@@ -271,3 +271,115 @@ foreach (var item in lab05Warehouse.Items)
     Console.WriteLine($"Summary: {item.GetSummary()}");
     Console.WriteLine($"Total value (C# 14): {item.TotalValue} UAH");
 }
+Console.WriteLine();
+Console.WriteLine("Lab 06 - Validation and Exceptions");
+
+var lab06Warehouse = new Warehouse();
+
+var lab06Product = new Product(201, 1000m)
+{
+    Name = "Keyboard",
+    SKU = "KEY-201"
+};
+
+int eventCount = 0;
+
+lab06Warehouse.StockLevelChanged += (sender, e) =>
+{
+    eventCount++;
+    Console.WriteLine(
+        $"[EVENT] {e.OldQuantity} -> {e.NewQuantity}");
+};
+
+lab06Warehouse.AddProduct(lab06Product);
+
+Console.WriteLine("\n1. Valid operation:");
+
+lab06Warehouse.ReceiveStock(201, 10);
+
+Console.WriteLine("\n2. Invalid operations:");
+
+TestOperation("Empty SKU", () =>
+{
+    var invalidProduct = new Product(202, 500m)
+    {
+        Name = "Mouse",
+        SKU = ""
+    };
+});
+
+TestOperation("Negative quantity", () =>
+    lab06Warehouse.ReceiveStock(201, -5));
+
+TestOperation("Duplicate product", () =>
+    lab06Warehouse.AddProduct(lab06Product));
+
+TestOperation("Not enough stock", () =>
+    lab06Warehouse.IssueStock(201, 100));
+
+TestOperation("Zero quantity", () =>
+    lab06Warehouse.IssueStock(201, 0));
+
+Console.WriteLine("\n3. State validation:");
+
+Console.WriteLine(
+    $"Current quantity: {lab06Warehouse.Items[0].Quantity}");
+
+Console.WriteLine($"Events count: {eventCount}");
+
+Console.WriteLine(
+    $"Movements count: {lab06Warehouse.Movements.Count}");
+
+Console.WriteLine(
+    $"Stock unchanged: {lab06Warehouse.Items[0].Quantity == 10}");
+
+Console.WriteLine(
+    $"No invalid events: {eventCount == 1}");
+
+Console.WriteLine("\n4. TryParse:");
+
+Console.Write("Enter quantity to issue: ");
+
+if (int.TryParse(Console.ReadLine(), out int inputQuantity))
+{
+    TestOperation("User stock issue", () =>
+        lab06Warehouse.IssueStock(201, inputQuantity));
+}
+else
+{
+    Console.WriteLine("Error: Enter a valid integer.");
+}
+
+Console.WriteLine(
+    $"Final quantity: {lab06Warehouse.Items[0].Quantity}");
+
+void TestOperation(string operation, Action action)
+{
+    Console.WriteLine($"\nOperation: {operation}");
+
+    try
+    {
+        action();
+        Console.WriteLine("Success");
+    }
+    catch (DomainRuleViolationException ex)
+    {
+        Console.WriteLine($"Domain error: {ex.Message}");
+    }
+    catch (ArgumentOutOfRangeException ex)
+    {
+        Console.WriteLine($"Range error: {ex.Message}");
+    }
+    catch (ArgumentException ex)
+    {
+        Console.WriteLine($"Argument error: {ex.Message}");
+    }
+    catch (InvalidOperationException ex)
+    {
+        Console.WriteLine($"Operation error: {ex.Message}");
+    }
+    finally
+    {
+        Console.WriteLine("Operation finished.");
+    }
+}
