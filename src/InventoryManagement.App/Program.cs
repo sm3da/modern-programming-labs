@@ -1,6 +1,7 @@
 ﻿using InventoryManagement.Domain;
 using Microsoft.Extensions.Configuration;
 using System.Text.Json;
+using System.Diagnostics;
 Console.WriteLine("Inventory Management");
 Console.WriteLine("Lab 02 - OOP");
 Console.WriteLine();
@@ -493,3 +494,57 @@ catch (InvalidOperationException ex)
 {
     Console.WriteLine($"Configuration error: {ex.Message}");
 }
+Console.WriteLine();
+Console.WriteLine("Lab 08 - Async Programming and HTTP");
+
+string lab08ConfigFile = Path.Combine(
+    AppContext.BaseDirectory, "appsettings.json");
+
+var lab08Config = new ConfigurationBuilder()
+    .AddJsonFile(lab08ConfigFile, optional: false)
+    .Build();
+
+string baseUrl = lab08Config["ExternalApi:BaseUrl"]
+    ?? throw new InvalidOperationException(
+        "External API URL is not configured.");
+
+using var httpClient = new HttpClient
+{
+    BaseAddress = new Uri(baseUrl)
+};
+
+var externalUserService = new ExternalUserService(httpClient);
+
+using var lab08Cts = new CancellationTokenSource(
+    TimeSpan.FromSeconds(15));
+
+Console.WriteLine("Loading external contacts...");
+
+var stopwatch = Stopwatch.StartNew();
+
+int[] userIds = { 1, 2, 3 };
+
+var contactTasks = userIds
+    .Select(id => externalUserService.GetUserAsync(
+        id, lab08Cts.Token))
+    .ToArray();
+
+var contacts = await Task.WhenAll(contactTasks);
+
+stopwatch.Stop();
+
+Console.WriteLine($"Received: {contacts.Count(x => x != null)}");
+
+Console.WriteLine("\nWarehouse employee contacts:");
+
+foreach (var contact in contacts)
+{
+    if (contact != null)
+    {
+        Console.WriteLine(
+            $"{contact.Id} | {contact.Name} | {contact.Email}");
+    }
+}
+
+Console.WriteLine(
+    $"\nConcurrent requests: {stopwatch.ElapsedMilliseconds} ms");
