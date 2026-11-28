@@ -6,6 +6,8 @@ public class Warehouse
     private readonly List<StockMovement> _movements = new();
     private readonly Action<string>? _logger;
 
+    public event EventHandler<StockLevelChangedEventArgs>? StockLevelChanged;
+
     public Warehouse(Action<string>? logger = null)
     {
         _logger = logger;
@@ -29,6 +31,7 @@ public class Warehouse
     public void ReceiveStock(int productId, int quantity)
     {
         var item = FindItem(productId);
+        int oldQuantity = item.Quantity;
 
         item.Receive(quantity);
 
@@ -36,11 +39,16 @@ public class Warehouse
             item.Product, quantity, "Receipt"));
 
         _logger?.Invoke($"Received: {item.Product.Name}, {quantity}");
+
+        StockLevelChanged?.Invoke(this,
+            new StockLevelChangedEventArgs(
+                item, oldQuantity, item.Quantity));
     }
 
     public void IssueStock(int productId, int quantity)
     {
         var item = FindItem(productId);
+        int oldQuantity = item.Quantity;
 
         item.Issue(quantity);
 
@@ -48,6 +56,10 @@ public class Warehouse
             item.Product, quantity, "Issue"));
 
         _logger?.Invoke($"Issued: {item.Product.Name}, {quantity}");
+
+        StockLevelChanged?.Invoke(this,
+            new StockLevelChangedEventArgs(
+                item, oldQuantity, item.Quantity));
     }
 
     private StockItem FindItem(int productId)

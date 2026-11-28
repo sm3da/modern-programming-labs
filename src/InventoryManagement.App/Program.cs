@@ -236,6 +236,11 @@ Predicate<StockItem> isLowStock =
     item => item.Quantity <= 5;
 
 var lab05Warehouse = new Warehouse(logger);
+var notificationService = new LowStockNotificationService();
+var auditService = new AuditService();
+
+lab05Warehouse.StockLevelChanged += notificationService.Handle;
+lab05Warehouse.StockLevelChanged += auditService.Handle;
 
 var lab05Product = new Product(101, 500m)
 {
