@@ -497,54 +497,135 @@ catch (InvalidOperationException ex)
 Console.WriteLine();
 Console.WriteLine("Lab 08 - Async Programming and HTTP");
 
-string lab08ConfigFile = Path.Combine(
-    AppContext.BaseDirectory, "appsettings.json");
-
-var lab08Config = new ConfigurationBuilder()
-    .AddJsonFile(lab08ConfigFile, optional: false)
-    .Build();
-
-string baseUrl = lab08Config["ExternalApi:BaseUrl"]
-    ?? throw new InvalidOperationException(
-        "External API URL is not configured.");
-
-using var httpClient = new HttpClient
+try
 {
-    BaseAddress = new Uri(baseUrl)
-};
+    string lab08ConfigFile = Path.Combine(
+        AppContext.BaseDirectory, "appsettings.json");
 
-var externalUserService = new ExternalUserService(httpClient);
+    var lab08Config = new ConfigurationBuilder()
+        .AddJsonFile(lab08ConfigFile, optional: false)
+        .Build();
 
-using var lab08Cts = new CancellationTokenSource(
-    TimeSpan.FromSeconds(15));
+    string baseUrl = lab08Config["ExternalApi:BaseUrl"]
+        ?? throw new InvalidOperationException(
+            "External API URL is not configured.");
 
-Console.WriteLine("Loading external contacts...");
-
-var stopwatch = Stopwatch.StartNew();
-
-int[] userIds = { 1, 2, 3 };
-
-var contactTasks = userIds
-    .Select(id => externalUserService.GetUserAsync(
-        id, lab08Cts.Token))
-    .ToArray();
-
-var contacts = await Task.WhenAll(contactTasks);
-
-stopwatch.Stop();
-
-Console.WriteLine($"Received: {contacts.Count(x => x != null)}");
-
-Console.WriteLine("\nWarehouse employee contacts:");
-
-foreach (var contact in contacts)
-{
-    if (contact != null)
+    using var httpClient = new HttpClient
     {
-        Console.WriteLine(
-            $"{contact.Id} | {contact.Name} | {contact.Email}");
-    }
-}
+        BaseAddress = new Uri(baseUrl)
+    };
 
-Console.WriteLine(
-    $"\nConcurrent requests: {stopwatch.ElapsedMilliseconds} ms");
+    var externalUserService = new ExternalUserService(httpClient);
+
+    int[] userIds = { 1, 2, 3 };
+
+    // 1. Concurrent requests
+    Console.WriteLine("\n1. Concurrent requests:");
+    Console.WriteLine("Loading external contacts...");
+
+    using var concurrentCts = new CancellationTokenSource(
+        TimeSpan.FromSeconds(15));
+
+    var concurrentWatch = Stopwatch.StartNew();
+
+    var contactTasks = userIds
+        .Select(id => externalUserService.GetUserAsync(
+            id, concurrentCts.Token))
+        .ToArray();
+
+    var contacts = await Task.WhenAll(contactTasks);
+
+    concurrentWatch.Stop();
+
+    Console.WriteLine($"Received: {contacts.Count(x => x != null)}");
+
+    Console.WriteLine("\nWarehouse employee contacts:");
+
+    foreach (var contact in contacts)
+    {
+        if (contact != null)
+        {
+            Console.WriteLine(
+                $"{contact.Id} | {contact.Name} | {contact.Email}");
+        }
+    }
+
+    // 2. Sequential requests
+    Console.WriteLine("\n2. Sequential requests:");
+
+    using var sequentialCts = new CancellationTokenSource(
+        TimeSpan.FromSeconds(15));
+
+    var sequentialWatch = Stopwatch.StartNew();
+
+    foreach (int id in userIds)
+    {
+        await externalUserService.GetUserAsync(
+            id, sequentialCts.Token);
+    }
+
+    sequentialWatch.Stop();
+
+    Console.WriteLine(
+        $"Concurrent: {concurrentWatch.ElapsedMilliseconds} ms");
+
+    Console.WriteLine(
+        $"Sequential: {sequentialWatch.ElapsedMilliseconds} ms");
+
+    // 3. Cancellation test
+    Console.WriteLine("\n3. Cancellation test:");
+
+    using var cancelledCts = new CancellationTokenSource();
+
+    cancelledCts.Cancel();
+
+    try
+    {
+        await externalUserService.GetUserAsync(
+            1, cancelledCts.Token);
+    }
+    catch (OperationCanceledException)
+    {
+        Console.WriteLine("Request cancelled successfully.");
+    }
+
+    // 4. HTTP error test
+    Console.WriteLine("\n4. HTTP error test:");
+
+    using var errorCts = new CancellationTokenSource(
+        TimeSpan.FromSeconds(15));
+
+    try
+    {
+        await externalUserService.GetUserAsync(
+            999999, errorCts.Token);
+
+        Console.WriteLine("Unexpected successful response.");
+    }
+    catch (HttpRequestException ex)
+    {
+        Console.WriteLine($"HTTP error: {ex.StatusCode}");
+    }
+
+    Console.WriteLine("\nLab 08 completed successfully.");
+}
+catch (OperationCanceledException)
+{
+    Console.WriteLine("Request cancelled or timed out.");
+}
+catch (HttpRequestException ex)
+{
+    Console.WriteLine($"Network error: {ex.Message}");
+}
+catch (JsonException ex)
+{
+    Console.WriteLine($"JSON error: {ex.Message}");
+}
+catch (IOException ex)
+{
+    Console.WriteLine($"File error: {ex.Message}");
+}
+catch (InvalidOperationException ex)
+{
+    Console.WriteLine($"Configuration error: {ex.Message}");
+}
