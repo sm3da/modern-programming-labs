@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\InventoryManagement.Domain\InventoryManagement.Domain.csproj" />
+    <ProjectReference Include="..\..\src\InventoryManagement.App\InventoryManagement.App.csproj" />
   </ItemGroup>
 
 </Project>

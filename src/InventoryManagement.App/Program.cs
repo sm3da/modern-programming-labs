@@ -664,7 +664,27 @@ foreach (var message in memoryNotifier.Messages)
 
 Console.WriteLine(
     $"Saved notifications: {memoryNotifier.Messages.Count}");
+Console.WriteLine("\n3. Invalid stock issue:");
 
+try
+{
+    memoryStockService.IssueStock(301, 100);
+}
+catch (DomainRuleViolationException ex)
+{
+    Console.WriteLine($"Error: {ex.Message}");
+}
+
+var finalStock = memoryProvider
+    .GetRequiredService<Warehouse>();
+
+Console.WriteLine(
+    $"Remaining quantity: {finalStock.Items[0].Quantity}");
+
+Console.WriteLine(
+    $"Saved notifications: {memoryNotifier.Messages.Count}");
+
+Console.WriteLine("\nLab 10 completed successfully.");
 ServiceProvider CreateLab10Provider(bool useMemory)
 {
     var services = new ServiceCollection();
