@@ -5,6 +5,14 @@ public class StockItem
     public Product Product { get; }
     public int Quantity { get; private set; }
 
+    public StockStatus Status => Quantity switch
+    {
+        0 => StockStatus.OutOfStock,
+        <= 5 => StockStatus.LowStock,
+        <= 100 => StockStatus.Normal,
+        _ => StockStatus.Overstock
+    };
+
     public StockItem(Product product)
     {
         Product = product;
@@ -28,5 +36,17 @@ public class StockItem
             throw new InvalidOperationException("Not enough stock");
 
         Quantity -= quantity;
+    }
+
+    public string GetStockStatusDescription()
+    {
+        return Status switch
+        {
+            StockStatus.OutOfStock => "Out of stock",
+            StockStatus.LowStock => "Low stock",
+            StockStatus.Normal => "Normal stock",
+            StockStatus.Overstock => "Overstock",
+            _ => "Unknown"
+        };
     }
 }

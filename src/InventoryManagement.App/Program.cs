@@ -6,8 +6,21 @@ Console.WriteLine();
 
 var warehouse = new Warehouse();
 
-var product1 = new Product(1, "Laptop", 25000m);
-var product2 = new Product(2, "Mouse", 500m);
+var product1 = new Product(1, 25000m)
+{
+    Name = "Laptop",
+    SKU = "LAP-001",
+    Description = "Office laptop",
+    Location = new StorageLocation("A", 1, 2)
+};
+
+var product2 = new Product(2, 500m)
+{
+    Name = "Mouse",
+    SKU = "MOU-002",
+    Description = null,
+    Location = new StorageLocation("B", 2, 3)
+};
 
 warehouse.AddProduct(product1);
 warehouse.AddProduct(product2);
@@ -65,3 +78,45 @@ catch (ArgumentException ex)
 {
     Console.WriteLine(ex.Message);
 }
+Console.WriteLine();
+Console.WriteLine("Lab 03 - Modern C#");
+
+var product3 = new Product(3, 1200m)
+{
+    Name = "Keyboard",
+    SKU = "KEY-003",
+    Location = new StorageLocation("A", 2, 1)
+};
+
+var product4 = new Product(4, 8000m)
+{
+    Name = "Monitor",
+    SKU = "MON-004",
+    Location = new StorageLocation("C", 1, 1)
+};
+
+warehouse.AddProduct(product3);
+warehouse.AddProduct(product4);
+
+warehouse.IssueStock(1, 4);
+warehouse.ReceiveStock(4, 120);
+
+Console.WriteLine();
+Console.WriteLine("Stock statuses:");
+
+foreach (var item in warehouse.Items)
+{
+    Console.WriteLine(
+        $"{item.Product.Name}: {item.Quantity} - " +
+        item.GetStockStatusDescription());
+
+    Console.WriteLine($"SKU: {item.Product.SKU}");
+    Console.WriteLine($"Description: {item.Product.Description ?? "Not specified"}");
+    Console.WriteLine($"Location: {item.Product.Location}");
+    Console.WriteLine();
+}
+
+var location1 = new StorageLocation("A", 1, 2);
+var location2 = new StorageLocation("A", 1, 2);
+
+Console.WriteLine($"Record equality: {location1 == location2}");
