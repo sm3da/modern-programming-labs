@@ -61,4 +61,61 @@ public class WarehouseTests
         // Assert
         Assert.Equal(6, warehouse.Items[0].Quantity);
     }
+        [Fact]
+    public void IssueStock_ExceedsQuantity_ThrowsException()
+    {
+        // Arrange
+        var warehouse = CreateWarehouse();
+        warehouse.ReceiveStock(1, 10);
+
+        // Act and Assert
+        Assert.Throws<DomainRuleViolationException>(() =>
+            warehouse.IssueStock(1, 20));
+
+        Assert.Equal(10, warehouse.Items[0].Quantity);
+        Assert.Single(warehouse.Movements);
+    }
+
+    [Fact]
+    public void IssueStock_WhenInvalid_DoesNotRaiseEvent()
+    {
+        // Arrange
+        var warehouse = CreateWarehouse();
+        warehouse.ReceiveStock(1, 10);
+
+        int eventCount = 0;
+
+        warehouse.StockLevelChanged += (_, _) =>
+            eventCount++;
+
+        // Act and Assert
+        Assert.Throws<DomainRuleViolationException>(() =>
+            warehouse.IssueStock(1, 20));
+
+        Assert.Equal(0, eventCount);
+        Assert.Equal(10, warehouse.Items[0].Quantity);
+    }
+
+    [Fact]
+    public void StockLevelChanged_NotifiesTwoSubscribers()
+    {
+        // Arrange
+        var warehouse = CreateWarehouse();
+
+        int firstSubscriber = 0;
+        int secondSubscriber = 0;
+
+        warehouse.StockLevelChanged += (_, _) =>
+            firstSubscriber++;
+
+        warehouse.StockLevelChanged += (_, _) =>
+            secondSubscriber++;
+
+        // Act
+        warehouse.ReceiveStock(1, 10);
+
+        // Assert
+        Assert.Equal(1, firstSubscriber);
+        Assert.Equal(1, secondSubscriber);
+    }
 }
