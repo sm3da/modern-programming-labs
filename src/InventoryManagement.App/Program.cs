@@ -1,5 +1,6 @@
 ﻿using InventoryManagement.Domain;
-
+using Microsoft.Extensions.Configuration;
+using System.Text.Json;
 Console.WriteLine("Inventory Management");
 Console.WriteLine("Lab 02 - OOP");
 Console.WriteLine();
@@ -382,4 +383,113 @@ void TestOperation(string operation, Action action)
     {
         Console.WriteLine("Operation finished.");
     }
+}
+Console.WriteLine();
+Console.WriteLine("Lab 07 - JSON, Files and Configuration");
+
+try
+{
+    string configFile = Path.Combine(
+        AppContext.BaseDirectory, "appsettings.json");
+
+    var config = new ConfigurationBuilder()
+        .AddJsonFile(configFile, optional: false)
+        .Build();
+
+    string relativePath = config["Storage:FilePath"]
+        ?? throw new InvalidOperationException(
+            "Storage path is not configured.");
+
+    bool writeIndented = bool.TryParse(
+        config["Storage:WriteIndented"], out bool indent)
+        && indent;
+
+    string filePath = Path.Combine(
+        AppContext.BaseDirectory, relativePath);
+
+    var lab07Repository = TestData.Create();
+
+    var reports = StockReportService.CreateReport(
+        lab07Repository.GetAll());
+
+    await StockReportService.SaveAsync(
+        filePath, reports, writeIndented);
+
+    Console.WriteLine("\n1. JSON export:");
+    Console.WriteLine($"File saved: {filePath}");
+    Console.WriteLine($"Records exported: {reports.Count}");
+    Console.WriteLine($"WriteIndented: {writeIndented}");
+
+    Console.WriteLine("\n2. JSON import:");
+
+    var loadedReports = await StockReportService.LoadAsync(filePath);
+
+    foreach (var report in loadedReports)
+    {
+        Console.WriteLine(
+            $"{report.SKU} | {report.ProductName} | " +
+            $"Zone: {report.Zone} | " +
+            $"Quantity: {report.Quantity} | " +
+            $"Value: {report.StockValue} UAH");
+    }
+
+    Console.WriteLine($"\nRecords loaded: {loadedReports.Count}");
+
+    Console.WriteLine(
+        $"Total stock value: {loadedReports.Sum(x => x.StockValue)} UAH");
+
+    string testPath = Path.Combine(
+        Path.GetDirectoryName(filePath)!,
+        $"test-{Guid.NewGuid():N}.json");
+
+    Console.WriteLine("\n3. Missing file test:");
+
+    try
+    {
+        await StockReportService.LoadAsync(testPath);
+    }
+    catch (FileNotFoundException)
+    {
+        Console.WriteLine("Error: File not found.");
+    }
+
+    Console.WriteLine("\n4. Invalid JSON test:");
+
+    try
+    {
+        await File.WriteAllTextAsync(testPath, "{ invalid json");
+
+        await StockReportService.LoadAsync(testPath);
+    }
+    catch (JsonException)
+    {
+        Console.WriteLine("Error: Invalid JSON format.");
+    }
+    finally
+    {
+        if (File.Exists(testPath))
+            File.Delete(testPath);
+    }
+
+    Console.WriteLine("\nLab 07 completed successfully.");
+}
+catch (JsonException ex)
+{
+    Console.WriteLine($"JSON error: {ex.Message}");
+}
+catch (UnauthorizedAccessException ex)
+{
+    Console.WriteLine($"Access error: {ex.Message}");
+}
+catch (InvalidDataException ex)
+{
+    Console.WriteLine($"Configuration error: {ex.Message}");
+}
+catch (IOException ex)
+{
+    Console.WriteLine($"File error: {ex.Message}");
+}
+catch (InvalidOperationException ex)
+{
+    Console.WriteLine($"Configuration error: {ex.Message}");
 }
